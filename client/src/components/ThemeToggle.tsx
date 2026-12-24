@@ -1,4 +1,4 @@
-import { useTheme } from "@/contexts/ThemeContext"
+import { useTheme } from "@/contexts/theme"
 import {Switch} from "@heroui/react"
 import { MoonIcon, SunIcon } from "lucide-react";
 

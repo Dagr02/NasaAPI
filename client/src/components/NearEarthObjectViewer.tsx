@@ -5,6 +5,10 @@ import CloseApproachTimeline from "./CloseApproachTimeline"
 import { Spinner } from "@heroui/react"
 import axios from "axios"
 import RiskCard from "./RiskCard"
+import ErrorMessage from "./ErrorMessage"
+
+// The most that NASA returns in one request
+const MAX_RANGE_DAYS = 7
 
 const NearEarthObjectViewer: React.FC = () => {
     const [neoData, setNeoData] = useState<NeoFeedResponse | null>(null)
@@ -12,42 +16,52 @@ const NearEarthObjectViewer: React.FC = () => {
     const [filters, setFilters] = useState<NeoFiltersType>({
         start_date: undefined,
         end_date: undefined,
-        start_date_string: undefined,
-        end_date_string: undefined,
         minDiameter: 0,
         maxDiameter: 1000,
         hazardousOnly: false
     })
 
-    const fetchNeo = async () => {
-        setLoading(true)
-        try {
-            const res = await axios.get(`${import.meta.env.VITE_BACK_END_API_URL}/NeoWs`, {
-                params: {
-                    start_date: filters.start_date_string,
-                    end_date: filters.end_date_string
-                }
-            })
-            setNeoData(res.data)
-        } catch (err) {
-            console.error('Error fetching NEO data:', err)
-        } finally {
-            setLoading(false)
-        }
-    }
+    const [error, setError] = useState<string | null>(null)
+
+    const { start_date, end_date } = filters
 
     useEffect(() => {
-        const { start_date, end_date } = filters
-
-        if (end_date && start_date) {
-            const diff = end_date.compare(start_date)
-            if (diff > 7) {
-                alert("NASA API only supports a maximum range of 7 days")
+        if (start_date && end_date) {
+            const days = end_date.compare(start_date)
+            if (days < 0 || days > MAX_RANGE_DAYS) {
+                setError(`Choose an end date within ${MAX_RANGE_DAYS} days after the start date.`)
+                setLoading(false)
                 return
             }
         }
+
+        // Set when the dates change before the answer arrives, so an old answer can't replace a newer one
+        let outdated = false
+
+        const fetchNeo = async () => {
+            setLoading(true)
+            setError(null)
+            try {
+                const res = await axios.get<NeoFeedResponse>(`${import.meta.env.VITE_BACK_END_API_URL}/NeoWs`, {
+                    params: {
+                        start_date: start_date?.toString(),
+                        end_date: end_date?.toString()
+                    }
+                })
+                if (outdated) return
+                setNeoData(res.data)
+            } catch (err) {
+                if (outdated) return
+                console.error('Error fetching NEO data:', err)
+                setNeoData(null)
+                setError("Couldn't load near earth objects. Please try again later.")
+            }
+            setLoading(false)
+        }
         fetchNeo()
-    }, [filters.start_date, filters.end_date])
+
+        return () => { outdated = true }
+    }, [start_date, end_date])
 
     const getFilteredNeoObjects = (objects: NeoObject[]) => {
         return objects.filter(neo => {
@@ -88,6 +102,12 @@ const NearEarthObjectViewer: React.FC = () => {
 
 
                 <div className="lg:col-span-3">
+                    <div className="block lg:hidden my-6">
+                        <NeoFilters filters={filters} setFilters={setFilters} />
+                    </div>
+
+                    {error && <ErrorMessage message={error} />}
+
                     {loading && (
                         <div className="flex justify-center items-center py-10">
                             <Spinner color="secondary" />
@@ -97,10 +117,6 @@ const NearEarthObjectViewer: React.FC = () => {
                     {neoData && (
                         <>
                             <CloseApproachTimeline neoObjects={neoData.near_earth_objects} />
-
-                            <div className="block lg:hidden my-6">
-                                <NeoFilters filters={filters} setFilters={setFilters} />
-                            </div>
 
                             <div>
                                 <h2 className="text-3xl md:text-4xl mb-6 mt-10 text-center">Closest Approaches</h2>

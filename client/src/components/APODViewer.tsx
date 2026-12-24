@@ -2,7 +2,8 @@ import type { APOD } from "@/types/APOD"
 import { Button, DatePicker, Image, NumberInput, Pagination, Spinner, type DateValue } from "@heroui/react"
 import axios from "axios"
 import { XIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import ErrorMessage from "./ErrorMessage"
 
 
 const APODViewer: React.FC = () => {
@@ -18,12 +19,29 @@ const APODViewer: React.FC = () => {
 
     const [count, setCount] = useState<number>()
 
-    const fetchApods = async () => {
-        setLoading(true)
+    const [failed, setFailed] = useState(false)
 
+    const fetchApods = useCallback(async (params: Record<string, string | number>) => {
+        setLoading(true)
+        setFailed(false)
+        setPage(1)
+        try{
+            const res = await axios.get(`${import.meta.env.VITE_BACK_END_API_URL}/APOD`, {params})
+            const data = Array.isArray(res.data) ? res.data : [res.data]
+            setApods(data)
+        }catch(err) {
+            console.error("APOD fetch error: ", err)
+            setApods([])
+            setFailed(true)
+        } finally {
+            setLoading(false)
+        }
+    }, [])
+
+    const handleSearch = () => {
         const formatDate = (value: DateValue | null) => value ? value.toString() : undefined
 
-        let params: Record<string, string | number> = {}
+        const params: Record<string, string | number> = {}
 
         if(count) {
             params.count = count;
@@ -35,22 +53,12 @@ const APODViewer: React.FC = () => {
             params.date = formatDate(dateValue)!
         }
 
-        try{
-            const res = await axios.get(`${import.meta.env.VITE_BACK_END_API_URL}/APOD`, {params})
-            const data = Array.isArray(res.data) ? res.data : [res.data]
-            setApods(data)
-            
-        }catch(err) {
-            console.error("APOD fetch error: ", err)
-            setApods([])
-        } finally {
-            setLoading(false)
-        }
+        fetchApods(params)
     }
 
     useEffect(() => {
-        fetchApods()
-    }, [])
+        fetchApods({})
+    }, [fetchApods])
 
 
     if (loading) {
@@ -127,7 +135,7 @@ const APODViewer: React.FC = () => {
                 <div className="flex flex-row items-center justify-center mb-6">
                     <Button
                         color="default"
-                        onPress={fetchApods}
+                        onPress={handleSearch}
                     >
                         Search
                     </Button>
@@ -135,6 +143,7 @@ const APODViewer: React.FC = () => {
                 {!dateValue && !startDateValue && !endDateValue && !count &&
                     (<h1 className="text-4xl md:text-5xl font-bold mb-5 text-center">Astronomy Picture of the Day</h1>)
                 }
+                {failed && <ErrorMessage message="Couldn't load the picture of the day. Please try again later." />}
                 {apods.length > 0 && (
                     <div className="mb-8">
                         <h2 className="text-3xl md:text-4xl mb-6 text-center">
