@@ -1,7 +1,6 @@
 # NASA API Project
 
-A web application for consuming NASAs API and displaying the results.
-Currently hosted on: https://nasa-api-q5je.vercel.app/ via Vercel
+A web application that shows data from NASA: the Astronomy Picture of the Day, Mars rover photos and near earth objects.
 
 ## Project Structure
 
@@ -27,9 +26,9 @@ Currently hosted on: https://nasa-api-q5je.vercel.app/ via Vercel
    ```bash
    npm install
    ```
-3. Create a .env in /client directory(if doesn't exist) and enter your back-end url:
+3. In `client/.env`, set the back-end url:
    ```bash
-   VITE_BACK_END_API_URL=your-url-goes-here // http://localhost:3001
+   VITE_BACK_END_API_URL=http://localhost:3001
    ```
 4. Start the development server:
    ```bash
@@ -46,21 +45,12 @@ Currently hosted on: https://nasa-api-q5je.vercel.app/ via Vercel
    npm install
    ```
 3. Get a NASA Api Key at `https://api.nasa.gov/`. 
-4. Create a .env in /server directory and enter your nasa api key:
-    ```bash
-   NASA_API_KEY= PERSONAL_NASA_API_KEY
-   ```
-5. In server/index.js replace:
+4. In `server/.env`, enter your NASA API key. Don't commit it:
    ```bash
-   app.use(cors({
-      origin: "https://nasa-api-q5je.vercel.app",
-   }))
+   NASA_API_KEY=your-key
    ```
-   with
-   ```bash
-   app.use(cors())
-   ```
-6. Start the server:
+   When you host the app, also set `CLIENT_ORIGIN` to the address of the client. It defaults to `http://localhost:5173`.
+5. Start the server:
    ```bash
    npm start
    ```
@@ -69,5 +59,11 @@ Currently hosted on: https://nasa-api-q5je.vercel.app/ via Vercel
 - The client application runs on `http://localhost:5173` by default
 - The server runs on `http://localhost:3001` by default
 
+## Tests
+Run `npm test` in `/client` and `/server`. GitHub Actions runs both on every pull request.
+
 ## Project Details
-This project currently consumes NASAs: Astronomy Picture of the Day(APOD) API, Near Earth Object Web Service(NeoWs) API and Mars Rover Photos API and tries to present the API Data in a nice looking way which is easy to understand. It's deployed on Vercel & incorporates basic github action workflow.
+The server calls three NASA services, so the browser never sees the API key:
+- Astronomy Picture of the Day (APOD)
+- Near Earth Object Web Service (NeoWs)
+- NASA Image and Video Library, for the Mars rover photos. The Mars Rover Photos API used before has been retired.

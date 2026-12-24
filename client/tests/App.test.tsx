@@ -15,7 +15,7 @@ vi.mock("axios", () => ({
 
 describe("App Component", () => {
     it("Should render the star background component",  async () => {
-        (axios as any).get.mockResolvedValue({
+        vi.mocked(axios.get).mockResolvedValue({
             data: [], 
         });
 
@@ -46,7 +46,7 @@ describe("App Component", () => {
         })
     });
     it("Should render Navbar", () => {
-        (axios as any).get.mockResolvedValue({
+        vi.mocked(axios.get).mockResolvedValue({
             data: [], 
         });
 
@@ -66,7 +66,7 @@ describe("App Component", () => {
 
 describe("App Routing", () => {
     it("renders Home component on default route '/'", async () => {
-        (axios as any).get.mockResolvedValue({
+        vi.mocked(axios.get).mockResolvedValue({
             data: [], 
         });
         

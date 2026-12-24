@@ -17,7 +17,7 @@ const NavBar: React.FC = () => {
                 />  
                 <NavbarBrand>
                     <EarthIcon />
-                    <span className="font-bold text-xl text-foreground text-glow">My App</span>
+                    <span className="font-bold text-xl text-foreground text-glow">NASA Explorer</span>
                 </NavbarBrand>
             </NavbarContent>
             <NavbarContent className="hidden sm:flex gap-10 text-foreground transition-colors duration-300" justify="center">

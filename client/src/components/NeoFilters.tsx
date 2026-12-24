@@ -13,24 +13,8 @@ interface NeoFiltersProps {
 }
 
 const NeoFilters: React.FC<NeoFiltersProps> = ({ filters, setFilters }) => {
-    
-
-    const handleChange = (field: keyof NeoFiltersType, value: any) => {
-        console.log(filters)
-        if (field === "start_date" || field === "end_date") {
-            setFilters(prev => ({
-                ...prev,
-                [field]: value,
-                [`${field}_string`]: value ? value.toString() : undefined
-            }))
-        } else {
-            setFilters(prev => ({ ...prev, [field]: value }))
-        }
-    }
-
-
-    const handleClearDate = (field: "start_date" | "end_date") => {
-        setFilters(prev => ({ ...prev, [field]: null }))
+    const handleChange = <Field extends keyof NeoFiltersType>(field: Field, value: NeoFiltersType[Field]) => {
+        setFilters(prev => ({ ...prev, [field]: value }))
     }
 
     return (
@@ -45,7 +29,7 @@ const NeoFilters: React.FC<NeoFiltersProps> = ({ filters, setFilters }) => {
                             <Button
                                 variant="light"
                                 isIconOnly
-                                onPress={() => handleClearDate("start_date")}
+                                onPress={() => handleChange("start_date", null)}
                                 className="mb-3"
                             >
                                 <XIcon className="w-5 h-5" />
@@ -62,7 +46,7 @@ const NeoFilters: React.FC<NeoFiltersProps> = ({ filters, setFilters }) => {
                             <Button
                                 variant="light"
                                 isIconOnly
-                                onPress={() => handleClearDate("end_date")}
+                                onPress={() => handleChange("end_date", null)}
                                 className="mb-3"
                             >
                                 <XIcon className="w-5 h-5" />

@@ -1,75 +1,66 @@
 const axios = require("axios")
 
 const BASE_URL = 'https://api.nasa.gov'
+const IMAGES_URL = 'https://images-api.nasa.gov/search'
 const API_KEY = process.env.NASA_API_KEY
 
+const ROVERS = ["curiosity", "perseverance", "opportunity", "spirit"]
+const PHOTOS_PER_PAGE = 24
 
-//apod
+exports.isKnownRover = (rover) => ROVERS.includes(rover)
+
+// Astronomy Picture of the Day
 exports.getAPOD = async (params = {}) => {
     const res = await axios.get(`${BASE_URL}/planetary/apod`, {
         params: {
-            api_key: API_KEY,
             ...params,
+            api_key: API_KEY,
         }
     })
     return res.data
 }
 
-
-//mars rover photos
-exports.getMRP = async (params = {}) => {
-    if (!params.rover) {
-        throw new Error('Rover parameters is required');
-    }
-
-    if (params.rover === "opportunity" || params.rover === "spirit") {
-        throw new Error("Spirit & Opportunity are no longer available via nasa public API.")
-    }
-    //https://api.nasa.gov/mars-photos/api/v1/manifests/Curiosity/?api_key=Kc2zMNRUQaPwTmTNSU9HdjwJKKtRAYHkrIYLmzRC
-    const endpointPhotos = `${BASE_URL}/mars-photos/api/v1/rovers/${params.rover}/photos`
-    const endPointManifest = `${BASE_URL}/mars-photos/api/v1/manifests/${params.rover}`
-
-
-    const resPhotos = await axios.get(endpointPhotos, {
-        params: {
-            api_key: API_KEY,
-            ...params,
-        }
-    })
-
-    let totalPhotos = 0;
-    if (params.sol !== undefined) {
-        const resManifest = await axios.get(endPointManifest, {
-            params: {
-                api_key: API_KEY
-            }
-        })
-        const manifest = resManifest.data.photo_manifest
-        const solDay = manifest.photos.find((p) => p.sol === Number(params.sol))
-
-        if(solDay) {
-            totalPhotos = solDay.total_photos
-        }
-    }
-    
-    console.log("Returned: ", resPhotos.data)
-    console.log("Total photos: ", totalPhotos)
-    console.log("Transforming & returning response")
-    return {
-        photos: resPhotos.data.photos,
-        totalPhotos: totalPhotos
-    }
-}
-
+// Near Earth Objects
 exports.getNeoFeed = async (params = {}) => {
-    const endpoint = `${BASE_URL}/neo/rest/v1/feed`
-    console.log("NeoWs API call at new dates: ", params.start_date, params.end_date)
-    const res = await axios.get(endpoint, {
+    const res = await axios.get(`${BASE_URL}/neo/rest/v1/feed`, {
         params: {
-            api_key: API_KEY,
             ...params,
+            api_key: API_KEY,
         }
     })
-
     return res.data
+}
+
+// Mars rover photos, from the NASA Image and Video Library (no API key needed)
+exports.getRoverPhotos = async ({ rover, year, page = 1 }) => {
+    const params = {
+        q: `${rover} mars rover`,
+        media_type: "image",
+        page,
+        page_size: PHOTOS_PER_PAGE,
+    }
+    if (year) {
+        params.year_start = year
+        params.year_end = year
+    }
+
+    const res = await axios.get(IMAGES_URL, { params })
+    const { items, metadata } = res.data.collection
+
+    return {
+        photos: items.map(toPhoto),
+        totalPages: Math.ceil(metadata.total_hits / PHOTOS_PER_PAGE),
+    }
+}
+
+const toPhoto = (item) => {
+    const { nasa_id, title, date_created } = item.data[0]
+    const preview = item.links?.find((link) => link.rel === "preview")
+
+    return {
+        id: nasa_id,
+        title,
+        date: date_created.slice(0, 10),
+        imageUrl: preview?.href,
+    }
 }
